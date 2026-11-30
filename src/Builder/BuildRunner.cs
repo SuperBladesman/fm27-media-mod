@@ -5,6 +5,9 @@
 //    for mod content (our 800000-range text ids must not be in it), patched and written back; the game's caches are
 //    then moved aside so FM rebuilds them. If any change no longer fits SI's file, nothing is written.
 //  - the language: rebuilt when missing, when SI's English or the template changes, or when the data version changes.
+//  - 1.0.3: if none of the Media Mod's own plugins is installed any more (a player removed them but left this builder), nothing
+//    is built: SI's own media.fmf and simatch.fmf are put back from the backups, FM's caches are moved aside, and the log says
+//    to delete the builder's folder to finish. Three players in a week removed the plugins but not the builder (30 Nov).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -17,6 +20,7 @@ namespace FM27MediaMod.Builder
     internal sealed class BuildSettings
     {
         public string GameDir = "", DataDir = "", StateDir = "", LanguagesDir = "", CachesDir = "";
+        public string PluginsDir = "";   // 1.0.3: BepInEx\plugins; empty = don't check (offline tests of the build itself)
         public string ModName = "FM27 Media Mod";
         public bool Media = true, Language = true, MoveCaches = true;
     }
@@ -27,6 +31,7 @@ namespace FM27MediaMod.Builder
 
         public static void Run(BuildSettings s, Action<string> log)
         {
+            if (!ModPluginsPresent(s)) { PutSiBack(s, log); return; }
             Directory.CreateDirectory(s.StateDir);
             var statePath = Path.Combine(s.StateDir, "builder state.tsv");
             var st = ReadState(statePath);
@@ -125,6 +130,73 @@ namespace FM27MediaMod.Builder
                 log($"media: {a} built ({repl[a].Count} files changed, {outBytes.Length} bytes)");
             }
             return true;
+        }
+
+        // ---------------- 1.0.3: the plugins are gone, so undo instead of build ----------------
+        static readonly string[] OwnPlugins = { "FM27MediaModPressRoom.dll", "FM27MediaModTabloid.dll", "FM27MediaModMediaLab.dll", "FM27MediaModTeamTalkFilter.dll" };
+        internal static bool ModPluginsPresent(BuildSettings s)
+        {
+            if (string.IsNullOrEmpty(s.PluginsDir)) return true;
+            try
+            {
+                if (!Directory.Exists(s.PluginsDir)) return false;
+                // where the zip puts them first (BepInEx\plugins\FM27MediaMod PressRoom\...), then anywhere below
+                foreach (var name in OwnPlugins)
+                    if (File.Exists(Path.Combine(s.PluginsDir, "FM27MediaMod " + name.Substring(12, name.Length - 16), name))) return true;
+                foreach (var name in OwnPlugins)
+                    foreach (var f in Directory.EnumerateFiles(s.PluginsDir, name, SearchOption.AllDirectories)) return true;
+                return false;
+            }
+            catch { return true; }   // can't tell: behave as before
+        }
+
+        static void PutSiBack(BuildSettings s, Action<string> log)
+        {
+            log("none of the Media Mod's plugins (Press Room, Tabloid, Media Lab, Team Talk Filter) is installed, so nothing is built");
+            var statePath = Path.Combine(s.StateDir, "builder state.tsv");
+            var st = ReadState(statePath);
+            bool restored = false, stuck = false;
+            foreach (var a in Archives)
+            {
+                try
+                {
+                    var p = ArchivePath(s, a);
+                    if (!File.Exists(p)) continue;
+                    var cur = File.ReadAllBytes(p); var curMd5 = Md5(cur);
+                    if (Get(st, a + ".out") == curMd5 && Get(st, a + ".out").Length > 0)
+                    {
+                        var b = BackupPath(s, a, Get(st, a + ".vanilla"));
+                        if (File.Exists(b) && Md5(File.ReadAllBytes(b)) == Get(st, a + ".vanilla"))
+                        {
+                            var tmp = p + ".fm27mm-new";
+                            File.Copy(b, tmp, true);
+                            File.Move(tmp, p, true);
+                            st[a + ".out"] = ""; st[a + ".data"] = ""; st[a + ".restored"] = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+                            restored = true;
+                            log("uninstall: SI's own " + a + " put back from " + Path.GetFileName(b));
+                        }
+                        else { stuck = true; log("uninstall: " + a + " still holds the mod, and SI's original isn't in the backups"); }
+                    }
+                    else if (HoldsModContent(new FmfArchive(cur))) { stuck = true; log("uninstall: " + a + " still holds the mod's changes, but not from a build this builder remembers"); }
+                }
+                catch (Exception e) { stuck = true; log("uninstall: " + a + " could not be checked or put back (" + e.Message + ")"); }
+            }
+            if (restored)
+            {
+                if (Directory.Exists(s.StateDir)) WriteState(statePath, st);
+                if (s.MoveCaches) MoveCaches(s, log);
+            }
+            if (stuck) log("uninstall: to finish, close FM, then in Steam right-click FM27 > Properties > Installed Files > Verify integrity of game files");
+            if (!restored && !stuck) log("uninstall: the game's files are already SI's own");
+            log("uninstall: to finish removing the mod, close FM and delete BepInEx\\patchers\\FM27MediaMod Builder and BepInEx\\FM27MediaMod, then set Preferences > Language back to English");
+        }
+
+        // any of the game's press, chat or commentary files holding our 800000-range text ids
+        static bool HoldsModContent(FmfArchive ar)
+        {
+            foreach (var e in ar.Entries)
+                if (e.Path.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) && ModIds.IsMatch(Encoding.UTF8.GetString(ar.Read(e)))) return true;
+            return false;
         }
 
         // the files we patch must not already hold mod content (our 800000-range text ids)

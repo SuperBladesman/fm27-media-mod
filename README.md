@@ -1,6 +1,6 @@
 # Super Bladesman's FM27 Media Mod
 
-> **Public beta: v0.9.2-beta**, with the first betas of the sister mods, the **Treatment Room** and **Partnerships**. Download them from the [Releases page](https://github.com/SuperBladesman/fm27-media-mod/releases); install steps are in [INSTALL.md](INSTALL.md).
+> **Public beta: v0.9.4-beta**, with the sister mods, the **Treatment Room** and **Partnerships**. Download them from the [Releases page](https://github.com/SuperBladesman/fm27-media-mod/releases); install steps are in [INSTALL.md](INSTALL.md).
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/H8C42B2XK0)
 
@@ -50,6 +50,7 @@ The mod never ships Sports Interactive's files. Each time FM starts, the builder
 
 - **Language:** takes SI's own English from your game files and FM's own language template (the `example.zip` FM ships), applies the mod's lines, and writes the language **English (FM27 Media Mod 2)** (the number is the data version). Until it's chosen in Preferences > Language, the Press Room says so at the top of the screen.
 - **Questions, chats and commentary:** backs up SI's `media.fmf` and `simatch.fmf`, applies the mod's patches, writes them back, and moves FM's caches aside so it rebuilds them.
+- **Uninstalling:** with none of the mod's plugins installed, the builder makes nothing and puts SI's own files back from its backups (from 0.9.4). The steps are in [INSTALL.md](INSTALL.md#uninstalling).
 - **Safety:** if an SI patch has changed a file the mod patches, so that a change no longer fits, the builder leaves SI's files alone and says so in `BepInEx\FM27MediaMod\builder.log`.
 
 Most launches take under a second; a build takes about 10 to 30 seconds.

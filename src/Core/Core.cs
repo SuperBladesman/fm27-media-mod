@@ -1,4 +1,8 @@
-// FM27 Media Mod - Core 0.2.1. MIT licence (see LICENSE).
+// FM27 Media Mod - Core 0.2.5. MIT licence (see LICENSE).
+// 0.2.5 (Nik, 25 Nov 01:04: the old tabs show for a few seconds at the end of loading): the old tabs were hidden only on
+// Core's once-a-second tick, which waits for the game to set a text, and few are set while loading. They are now also hidden
+// on Core's 30 ms clock, so a tab another part adds is gone within a tenth of a second.
+// 0.2.1:
 // 0.2.1 (Nik, 23 Nov 10:50-10:53): one look for every part, with its own accent: Press Office Henderson's orange on
 // black, Treatment Room red and white (not glaring), Pairs green, Data blue. The buttons sit on a black tab with more of
 // the letter showing (Heffem's tab shows about 15 units; ours 24), bigger letters; text left-aligned.
@@ -36,7 +40,7 @@ namespace FM27MediaMod
     public class Core : BasePlugin
     {
         public const string GUID = "uk.nik.fm27mediamod.core";
-        public const string Version = "0.2.4";
+        public const string Version = "0.2.5";
         internal static StreamWriter Out; internal static string Dir;
         internal static ConfigEntry<bool> Enabled, HideOldTabs, Nudges, OnlyInGame;
         internal static ConfigEntry<int> FallbackTop, NudgeSeconds, NudgeGapSeconds;
@@ -415,9 +419,24 @@ namespace FM27MediaMod
 
         // ---- the fast frame (every 30 ms on our own clock): hover, slide, fade, nudges ----
         static bool Hovered(VisualElement e) { try { return e != null && e.panel != null && e.resolvedStyle.display != DisplayStyle.None && (e.pseudoStates & PseudoStates.Hover) != 0; } catch { return false; } }
+        static int HideTick;
+        static void HideTabs()
+        {
+            if (Host == null) return;
+            for (int i = 0; i < Host.childCount; i++)
+            {
+                VisualElement c = null; try { c = Host[i]; } catch { }
+                if (c == null) continue;
+                var name = c.name ?? "";
+                if (!name.StartsWith("FM27MM-", StringComparison.Ordinal) || !name.EndsWith("Tab", StringComparison.Ordinal) || name.StartsWith("FM27MM-Core", StringComparison.Ordinal)) continue;
+                if (c.style.display != DisplayStyle.None) c.style.display = DisplayStyle.None;
+            }
+        }
+
         static void Frame()
         {
             if (Broken) return;
+            try { if (Core.Enabled.Value && Core.HideOldTabs.Value && ++HideTick % 3 == 0) HideTabs(); } catch { }
             try
             {
                 var now = DateTime.Now;

@@ -75,7 +75,7 @@ Open `BepInEx\FM27MediaMod\builder.log` and look at the lines that start with `l
 2. Start FM. If the builder's data has changed, it rebuilds (10 to 30 seconds); otherwise it checks in under a second.
 3. If the language number has gone up, choose the new one in **Preferences > Language**. The older `FM27 Media Mod <n>.ltf` stays in your languages folder; you can delete it (and its `.ltc`) with FM closed.
 
-From 0.9.1 to 0.9.3 the language stays at **English (FM27 Media Mod 2)**, so there's nothing to choose. If your language was never made (see [If the language isn't in the list](#if-the-language-isnt-in-the-list)), 0.9.3 makes it at the next start: then choose it.
+From 0.9.1 to 0.9.4 the language stays at **English (FM27 Media Mod 2)**, so there's nothing to choose. If your language was never made (see [If the language isn't in the list](#if-the-language-isnt-in-the-list)), 0.9.3 and later make it at the next start: then choose it.
 
 ---
 
@@ -120,12 +120,21 @@ Most options are on the Press Office's **Settings** tab. The rest are in `BepInE
 
 ## Uninstalling
 
-1. Close FM27.
-2. Delete the `FM27MediaMod Builder` folder from `BepInEx\patchers` **first** (otherwise it puts the mod straight back at the next start). Then delete the `FM27MediaMod ...` folders from `BepInEx\plugins` (PressRoom, Tabloid, MediaLab, TeamTalkFilter, and Core and Reader unless you keep a sister mod), and the `BepInEx\FM27MediaMod` folder (it also holds the sister mods' records).
-3. Steam: right-click FM27 > **Properties** > **Installed Files** > **Verify integrity of game files**. This puts SI's original media files back. It also removes any other mod's `simatch.fmf` or `media.fmf`, so copy those back in afterwards if you use one.
-4. **Clear FM's caches.** With FM closed, paste `%LOCALAPPDATA%\Sports Interactive\Football Manager 27` into the File Explorer address bar and delete the `Caches` folder (or rename it). FM keeps its own compiled copy of the press, chat and interview files there; skip this and the mod's lines can stay, showing blank. FM rebuilds the folder at the next start, which takes a little longer once.
-5. In FM27, set **Preferences > Language** back to **English**. You can then delete the `FM27 Media Mod <n>.ltf` files (and `.ltc`) from `Documents\Sports Interactive\Football Manager 27\languages`.
-6. Only if no other mod needs BepInEx: delete `BepInEx`, `dotnet`, `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version` and `changelog.txt` from the game folder. Leave `version.dll` alone if another mod installed it.
+From 0.9.4, the builder puts SI's own files back for you. Do it in this order:
+
+1. Close FM27. In `BepInEx\plugins`, delete the Media Mod's plugin folders: `FM27MediaMod PressRoom`, `FM27MediaMod Tabloid`, `FM27MediaMod MediaLab` and `FM27MediaMod TeamTalkFilter`, plus `FM27MediaMod Core` and `FM27MediaMod Reader` unless you keep a sister mod. **Leave the builder where it is for now.**
+2. Start FM27 and wait for the main menu. With none of the mod's plugins left, the builder makes nothing: it puts SI's own `media.fmf` and `simatch.fmf` back from its backups and moves FM's caches aside, so the mod's lines don't linger. `BepInEx\FM27MediaMod\builder.log` says "uninstall: SI's own media.fmf put back".
+3. Set **Preferences > Language** back to **English**, then close FM27.
+4. Delete the `FM27MediaMod Builder` folder from `BepInEx\patchers`, and the `BepInEx\FM27MediaMod` folder (it also holds the sister mods' records). You can also delete the `FM27 Media Mod <n>.ltf` files (and `.ltc`) from `Documents\Sports Interactive\Football Manager 27\languages`, and the `_to_delete` folder the builder leaves in `%LOCALAPPDATA%\Sports Interactive\Football Manager 27`.
+5. Only if no other mod needs BepInEx: delete `BepInEx`, `dotnet`, `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version` and `changelog.txt` from the game folder. Leave `version.dll` alone if another mod installed it.
+
+### If the questions still show blank after uninstalling
+
+This happens if the builder was deleted before FM was started without the plugins, if `BepInEx\FM27MediaMod` (which holds the backups) had already gone, if `builder.log` says "still holds the mod's changes", or if you uninstalled 0.9.3 or earlier. The game's media files still hold the mod's questions, and the game's own English has no words for them. To fix it:
+
+1. Close FM27. Make sure the `FM27MediaMod Builder` folder is gone from `BepInEx\patchers`.
+2. Steam: right-click FM27 > **Properties** > **Installed Files** > **Verify integrity of game files**. This puts SI's original media files back. It also removes any other mod's `simatch.fmf` or `media.fmf`, so copy those back in afterwards if you use one.
+3. **Clear FM's caches.** With FM closed, paste `%LOCALAPPDATA%\Sports Interactive\Football Manager 27` into the File Explorer address bar and delete the `Caches` folder (or rename it). FM keeps its own compiled copy of the press, chat and interview files there, and rebuilds the folder at the next start, which takes a little longer once.
 
 **Uninstalling a sister mod:** close FM27 and delete `FM27MediaMod TreatmentRoom` or `FM27MediaMod Partnerships` from `BepInEx\plugins`. Delete `FM27MediaMod Core` and `FM27MediaMod Reader` too if nothing else of the mod's is left. Nothing else to undo: neither changes the game's files.
 

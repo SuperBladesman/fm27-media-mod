@@ -91,15 +91,14 @@ namespace FM27MediaMod
             }
         }
 
-        static readonly Regex FansQ = new Regex(@"\b(supporters?|fans?|fanbase|crowd|stands|season ticket)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        static readonly Regex FansQ = new Regex(@"\b(supporters?|fans?|fanbase|crowd|(the|in the) stands|season tickets?)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);   // 0.15.5: not "fantastic", "fancy", "what stands out"
         static readonly Regex FormQ = new Regex(@"\b(form|results|recent (games|matches|weeks|results)|lately|unbeaten|winless|streak|consistency|inconsistent|slump|bad patch|momentum|dropped points|points dropped|good run|bad run|this run|run of)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
-        static readonly Regex SeasonQ = new Regex(@"\b(season|promotion|promoted|play-?offs?|title|table|top of|league position|expectations?|ambitions?|targets?|the board)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        static readonly Regex SeasonQ = new Regex(@"\b(season|promotion|promoted|play-?offs?|title|table|top of|league position|expectations?|ambitions?|(?<!\bon )targets?|the board)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
         static readonly Regex Names = new Regex(@"\p{Lu}[\p{L}'\-]+(?: \p{Lu}[\p{L}'\-]+)*", RegexOptions.Compiled);
         // a supporters' view goes in front of a question only when it is about the same thing
         internal static bool Fits(string item, string q)
         {
             var v = PressRoom.Visible(q ?? "");
-            if (FansQ.IsMatch(v)) return true;
             foreach (Match m in Names.Matches(item))
             {
                 if (m.Index == 0) continue;     // the sentence's first word
@@ -107,9 +106,12 @@ namespace FM27MediaMod
                 if (v.IndexOf(n, StringComparison.OrdinalIgnoreCase) >= 0) return true;
                 var last = n.Split(' '); if (last.Length > 1 && last[last.Length - 1].Length > 3 && v.IndexOf(last[last.Length - 1], StringComparison.OrdinalIgnoreCase) >= 0) return true;
             }
+            // 0.15.4: what the story is about comes before a question merely mentioning the fans (28 Nov: supporters disappointed with
+            // the sale of Tyrese Campbell went out on "The stands were rocking. Did that give the team the edge?")
             if (Regex.IsMatch(item, @"\b(sale|sell|signing|sign|bring|loan|deal|finances|transfer)", RegexOptions.IgnoreCase)) return Word.Transfer.IsMatch(v);
             // an old result only when the question is about that opponent again (handled by the names above)
             if (Regex.IsMatch(item, @"\b(defeat|draw|win|victory|loss)\b", RegexOptions.IgnoreCase)) return false;
+            if (FansQ.IsMatch(v)) return true;
             return SeasonQ.IsMatch(v) || FormQ.IsMatch(v);
         }
 

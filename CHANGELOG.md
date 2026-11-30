@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.9.4-beta (30th November 2026)
+
+Uninstalling made safe, and everyone brought up to the build I play with: the press and the fans read the news far more carefully.
+
+- **Uninstalling puts SI's files back.** A player removed the plugins but left the builder in place, which kept the game's press files modded, so questions showed blank on the game's own English. The builder (1.0.3) now checks for the mod's plugins (Press Room, Tabloid, Media Lab, Team Talk Filter) first. With none left, it builds nothing, puts SI's own `media.fmf` and `simatch.fmf` back from its backups and moves FM's caches aside; then the builder can be deleted. If the backups are gone, `builder.log` says so and points to Steam's verify. New uninstall steps in INSTALL.md.
+- **Stories wait for the right question** (Press Room 0.15.4). Agent news, "word is..." stories, fans' groups and dressing-room lines need a question about the same player or subject, checked against the question as it's shown (the journalist's version, not SI's). A topic-only match is refused when the question names someone else. A follow-up from the same journalist gets no greeting or opener.
+- **Online outlets don't have callers.** Digital outlets borrow phone-in versions only with callers and listeners turned into readers, and never one with other radio words (phones, switchboard, on air, studio...).
+- **Every keyword checked** (Press Room 0.15.5, Tabloid 0.6.9 and 0.6.10). Every word the press and the fans react to was run against every headline, story line and question in SI's English, and every changed reading was reviewed.
+  - The Terraces: "unbeaten", "undefeated", "closing", "won't", "designed" and "resigning" no longer match defeat, win or signing words; "leaves fans purring" and cup exits aren't sales; "encouraging signs" and "no new arrivals" aren't signings; "cup draw" isn't a draw; "look out for" and "knocked out" aren't injuries; "no complaints" isn't unrest; a win still to be played isn't a win. Debuts, new managers and new contracts have their own kinds. 1,787 of 40,744 lines change kind.
+  - Headlines: words inside quote marks are never swapped. FURY only for fuming or seething, THE CHOP not on "could be sacked", CRISIS only for pressure on someone. Rewrites that came out as broken English ("seals move to on loan", "seething by") are fixed. 350 of 1,993 rewritten headlines change.
+  - The press: transfer, injury, partnership, dressing-room and pressure questions are recognised more tightly (the injury topic from 774 questions to 159, pressure lines from 1,505 to 759). "How do you move on from here?" is no longer a transfer question; "withdraws transfer request" settles a dressing-room story.
+- **Core 0.2.5:** the old tabs no longer show for a few seconds at the end of loading.
+- Nothing else changes: the same language (**English (FM27 Media Mod 2)**), Media Lab 0.6.2, Team Talk Filter 0.3.1 and Reader 0.2.3. The Treatment Room (0.6.6) and Partnerships (0.3.1) are unchanged; their zips now carry Core 0.2.5.
+
 ## v0.9.3-beta (28th November 2026)
 
 A fix release for three problems players reported. Thank you to everyone who sent logs.

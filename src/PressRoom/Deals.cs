@@ -343,11 +343,13 @@ namespace FM27MediaMod
 
         static int TalkConf = -1, Talked, BriefedConf = -1;
         static uint Hash(string s) { uint h = 2166136261; foreach (var c in s) { h ^= c; h *= 16777619; } return h; }
-        static bool About(Deal d, string q)
+        static bool About(Deal d, string q) => Fit(d, q) > 0;
+        // 0.15.4: how well a question fits a deal story: 2 = it names the player, 1 = it's about transfers or contracts, 0 = neither
+        static int Fit(Deal d, string q)
         {
             var v = PressRoom.Visible(q ?? "");
-            foreach (var part in d.Player.Split(' ')) if (part.Length > 2 && v.Contains(part)) return true;
-            return Word.Transfer.IsMatch(v);
+            foreach (var part in d.Player.Split(' ')) if (part.Length > 2 && v.Contains(part)) return 2;
+            return Word.Transfer.IsMatch(v) ? 1 : 0;
         }
 
         internal static string Talk(string q, string outlet, string journalist, PressRoom.Kind k)
@@ -373,21 +375,25 @@ namespace FM27MediaMod
                         }
                 int hottest = 0; foreach (var d in All.Values) hottest = Math.Max(hottest, d.Heat);
                 if (Talked >= (hottest >= 7 ? 2 : 1)) return null;
-                Deal best = null; string bestLine = null, bestKey = null; int bestC = -1;
+                // 0.15.4: a story goes out only on a question it fits, on every question (until now any question from the third on
+                // would do, so on 28 Nov "Oppong's agent says your offer doesn't do Oppong justice" came before "A goal on debut for
+                // Will Lankshear! Pleasing?"). A story with no fitting question waits, with its heat, for the next one. A question
+                // naming the player beats one that is only about transfers.
+                Deal best = null; string bestLine = null, bestKey = null; int bestC = -1, bestFit = 0;
                 foreach (var d in All.Values)
                 {
                     if (d.PublicConf == conf || Over(d)) continue;
                     if (conf - d.LastConf > 2 && d.Heat < 5) continue;
-                    if (qno < 3 && !About(d, q)) continue;
+                    int fit = Fit(d, q); if (fit == 0) continue;
                     var line = Line(d, out var key); if (line == null) continue;
                     int c = Chance(d);
                     if (Hash(d.Player + conf) % 100 >= (uint)c) continue;
-                    if (c > bestC) { best = d; bestLine = line; bestKey = key; bestC = c; }
+                    if (fit > bestFit || (fit == bestFit && c > bestC)) { best = d; bestLine = line; bestKey = key; bestC = c; bestFit = fit; }
                 }
                 if (best == null) return null;
                 best.Said.Add(bestKey); best.PublicConf = conf; best.Heat = Math.Min(10, best.Heat + 3); best.LastLine = bestLine; Talked++;
                 Save();
-                PressRoom.W("agent", bestKey + " " + bestC + "% " + outlet + " / " + journalist, bestLine);
+                PressRoom.W("agent", bestKey + " " + bestC + "% " + (bestFit == 2 ? "named " : "topic ") + outlet + " / " + journalist, bestLine);
                 return bestLine;
             }
             catch (Exception e) { PressRoom.Fail("agent talk", e); }

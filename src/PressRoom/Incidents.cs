@@ -39,9 +39,9 @@ namespace FM27MediaMod
             ("bustup", new Regex(@"bust[- ]?up|training ground (incident|bust)|came to blows|had to be pulled apart", RX)),
             ("feud",   new Regex(@"\bfeud\b|fallen out with|dislike between|issues between|relationship between .*? (irreconcilable|broken|strained|deteriorat)", RX)),
             ("unrest", new Regex(@"dressing[- ]?room (unrest|split|rift)|player power|divided dressing", RX)),
-            ("strop",  new Regex(@"force a move|forcing a move|(looking|looks) to force|transfer request|downed tools|refus\w* to (train|play)", RX)),
+            ("strop",  new Regex(@"force a move|forcing a move|(looking|looks) to force|(?<!\b(withdraws|withdrew|withdrawn|withdrawing|rejected|refusal of) (a |his |her |their )?)transfer request|downed tools|refus\w* to (train|play)", RX)),
         };
-        static readonly Regex Settled = new Regex(@"put (his|her|their) issues behind|removed from the transfer list|willingness to play for the club again|decided to report for training|cleared the air|patched (things )?up|buried the hatchet|back in the fold", RX);
+        static readonly Regex Settled = new Regex(@"put (his|her|their) issues behind|removed from the transfer list|withdr\w* (a |his |her |their )?transfer request|willingness to play for the club again|decided to report for training|cleared the air|patched (things )?up|buried the hatchet|back in the fold", RX);
         static readonly Regex Mates = new Regex(@"team-?mates.{0,90}(unhappy|angry|annoyed|frustrat|unimpressed|headache)|handful of players.{0,60}unhappy|(players|squad) (are |is )?(reported to be )?unhappy with", RX);
         static readonly Regex Injured = new Regex(@"sidelines|out for (about|around|up to)|ruled out|faces up to", RX);
         static readonly Regex Irrecon = new Regex(@"irreconcilable", RX);
@@ -163,7 +163,9 @@ namespace FM27MediaMod
         static string Short(string s, int n) { s = (s ?? "").Trim(); return s.Length > n ? s.Substring(0, n) : s; }
 
         // ---------- the press raise it ----------
-        static readonly Regex Topic = new Regex(@"\b(squad|dressing[- ]room|morale|happy|unhappy|happiness|harmony|atmosphere|spirit|camp|unity|together|mood|discipline|attitude|relationship|player power|future|leave|leaving|transfer|move|contract|commit\w*|unsettled|frustrat\w*|playing time|first[- ]team|selection|dropped|bench|training|bust)\b", RX);
+        // 0.15.5 (the 28 Nov clash audit): the dressing room's own words only. Not every "squad", "future", "contract", "happy with
+        // the goals", "the Bramall Lane atmosphere", "the mood is fantastic", "off the bench", "two points dropped", "training facilities"
+        static readonly Regex Topic = new Regex(@"\b(dressing[- ]room|morale|unhappy|happiness|harmony|atmosphere (among|in|around) (the )?(players|squad|camp|group|dressing)|(team|squad|club) spirit|the camp|unity|mood (in|among|around) (the )?(squad|camp|dressing|players|group)|discipline|attitude|relationship|player power|unsettled|playing time|bust[- ]?up|rift|feud|fallen out|transfer request|force (a|an) (move|exit)|forcing (a|an) (move|exit)|training[- ]ground (incident|bust|row))\b", RX);
         static int TalkConf = -1, TalkThis;
 
         static string Pick(string[] pool, uint h) => pool[h % (uint)pool.Length];
@@ -238,7 +240,7 @@ namespace FM27MediaMod
                     if (x.RaisedConf == conf) continue;
                     var name = x.Shown.Length > 0 ? x.Shown : x.Player;
                     bool named = name.Length > 0 && vq.IndexOf(Last(name), StringComparison.OrdinalIgnoreCase) >= 0;
-                    if (!named && !Topic.IsMatch(vq)) continue;
+                    if (!named && (!Topic.IsMatch(vq) || PressRoom.NamesOther(name, x.Player, x.Other))) continue;   // 0.15.4: not on a question about someone else
                     bool fresh = x.Raised == 0 || x.LastConf > x.RaisedConf;
                     int chance = x.State == "settled" ? 60 : fresh ? 85 : 40;
                     if (x.State == "inhouse") chance = MediaOffice.Mode == MediaOffice.Approach.Gatekeeper ? 0 : chance / 3;

@@ -29,7 +29,9 @@ namespace FM27MediaMod
         static uint Hash(string s) { uint h = 2166136261; foreach (var c in s ?? "") { h ^= c; h *= 16777619; } return h; }
         static string Last(string n) { var p = (n ?? "").Trim().Split(' '); return p[p.Length - 1]; }
         const RegexOptions RX = RegexOptions.IgnoreCase | RegexOptions.Compiled;
-        static readonly Regex Topic = new Regex(@"\b(selection|select\w*|team news|line-?up|starting|eleven|changes?|chang\w+|rotat\w*|partnership\w*|understanding|together|pairing\w*|paired|defen[cs]\w*|back (line|four|three|five)|centre-?backs?|central defen\w*|midfield\w*|attack\w*|strik\w*|forward\w*|shape|system|formation|tactic\w*|perform\w*|clean sheet\w*|solid)\b", RX);
+        // 0.15.5 (the 28 Nov clash audit): not "looking forward", "strike a deal", "a change of heart", "put together", "X's defence of Y",
+        // "will that shape the match", "starting to think", "pairing X with Y" (a draw)
+        static readonly Regex Topic = new Regex(@"\b(selection|select(ed|ion|ions|s)?|team news|line-?up|starting (eleven|xi|line-?up|side|team|spot|place|berth)|eleven|changes|(?<!\b(a|apparent) )change\b(?! of heart\b)|chang(ed|ing)|rotat\w*|partnership\w*|understanding|(?<!\bput )together|pairing\w*\b(?! \S+( \S+)? with\b)|paired|defence\b(?! of\b)|defences|defensive\w*|defending|back (line|four|three|five)|centre-?backs?|central defen\w*|midfield\w*|attack\w*|strikers?|strike (partnership|force)|forwards|front (two|three|line)|(?<=\b(a|the|different|new|our|their|team's) )shape|shape (out of|without|in) possession|system|formation|tactic\w*|perform\w*|clean sheet\w*|solid)\b", RX);
 
         static readonly string[] Split =
         {
@@ -99,7 +101,7 @@ namespace FM27MediaMod
                 {
                     if (Raised.ContainsKey(x.Id) || x.A.Length == 0 || x.B.Length == 0 || x.Zone.Length == 0) continue;
                     bool named = vq.IndexOf(Last(x.A), StringComparison.OrdinalIgnoreCase) >= 0 || vq.IndexOf(Last(x.B), StringComparison.OrdinalIgnoreCase) >= 0;
-                    if (!named && !topic) continue;
+                    if (!named && (!topic || PressRoom.NamesOther(x.A, x.B))) continue;   // 0.15.4: not on a question about someone else
                     int chance = named ? 90 : 50;
                     if (k == PressRoom.Kind.Broadsheet && !named) chance /= 2;
                     if (Hash(x.Id + "|" + journalist + "|" + conf) % 100 >= (uint)chance) continue;

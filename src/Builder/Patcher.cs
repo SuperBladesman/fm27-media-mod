@@ -8,7 +8,7 @@ using BepInEx.Preloader.Core.Patching;
 
 namespace FM27MediaMod.Builder
 {
-    [PatcherPluginInfo("uk.nik.fm27mediamod.builder", "FM27 Media Mod Builder", "1.0.2")]
+    [PatcherPluginInfo("uk.nik.fm27mediamod.builder", "FM27 Media Mod Builder", "1.0.3")]
     public class BuilderPatcher : BasePatcher
     {
         // data\ beside this DLL (BepInEx\patchers\FM27MediaMod Builder\data), wherever BepInEx loaded it from
@@ -41,12 +41,13 @@ namespace FM27MediaMod.Builder
                     StateDir = Path.Combine(Paths.BepInExRootPath, "FM27MediaMod"),
                     LanguagesDir = langDir,
                     CachesDir = Path.Combine(local, "Sports Interactive", "Football Manager 27", "Caches"),
+                    PluginsDir = Paths.PluginPath,   // 1.0.3: no plugins, no build (and SI's files go back)
                     Media = Config.Bind("Builder", "Media", true, "Patch media.fmf and simatch.fmf (questions, chats, commentary).").Value,
                     Language = Config.Bind("Builder", "Language", true, "Build the mod's language file.").Value,
                     MoveCaches = Config.Bind("Builder", "MoveCachesAfterMediaBuild", true, "After a media build, move FM's caches aside (into _to_delete beside them) so FM rebuilds them.").Value,
                 };
                 var t = System.Diagnostics.Stopwatch.StartNew();
-                Say("FM27 Media Mod Builder 1.0.2 starting");
+                Say("FM27 Media Mod Builder 1.0.3 starting");
                 BuildRunner.Run(s, Say);
                 Say($"builder finished in {t.Elapsed.TotalSeconds:F1}s");
             }

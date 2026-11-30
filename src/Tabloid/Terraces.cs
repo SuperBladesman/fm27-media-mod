@@ -532,18 +532,29 @@ namespace FM27MediaMod
         internal bool Ours, Negative, Positive, AboutRival, Loan;
         internal string OursWhy = "", ResultWhy = "";
         static readonly Regex Tag = new Regex("\\|#(?:<[^>]*>|\u0001[A-Za-z0-9+/=]*\u0002)*([^\u0001<|]+)", RegexOptions.Compiled);   // 0.6.5: also the read-back form, |#<color..><link..><style..>Name
+        // 0.6.10: a clash audit of every headline and story line in SI's English (28 Nov 2026). Each word now counts only in its
+        // football sense: "unbeaten" is not a defeat, "won't" is not a win, "leaves fans purring" is not a sale, "encouraging signs"
+        // and "designed" are not signings, "cup draw" is not a draw, "look out for" is not an injury, "no complaints" is not unrest.
         static readonly (string kind, Regex rx)[] Kinds =
         {
             ("storm", new Regex(@"storm(ed|ing)? out|blows top|loses cool|walked out of|refus(ed|es|ing) to (answer|comment)|no comment", RegexOptions.IgnoreCase)),
-            ("unrest", new Regex(@"irreconcilable|wants out|transfer request|unhappy|unhappiness|efforts to leave|complain|moaning|unsettled|uncertain future|way out of the club", RegexOptions.IgnoreCase)),
-            ("crisis", new Regex(@"under pressure|pressure (is )?(building|mounts)|under fire|sacked|sack race|crisis|serious questions|all is not well|below expectations", RegexOptions.IgnoreCase)),
-            ("injury", new Regex(@"injur|ruled out|sidelined|out for|knock|scan|surgery", RegexOptions.IgnoreCase)),
-            ("award", new Regex(@"of the month|of the week|award|scoops|accolade|team of the", RegexOptions.IgnoreCase)),
-            ("sale", new Regex(@"\b(sold|sells|sale of|selling|departs|departure|leaves|exit|offloaded|moves on|moved on)\b", RegexOptions.IgnoreCase)),
-            ("signing", new Regex(@"signing|signed|signs|joins|joined|completed the|unveil|on loan|loan (move|deal|capture)|capture|new arrival|debut", RegexOptions.IgnoreCase)),
-            ("draw", new Regex(@"\bdraw\b|\bdrew\b|stalemate|share the spoils|held to|goalless|all square", RegexOptions.IgnoreCase)),
-            ("defeat", new Regex(@"defeat|beaten|\blost\b|losing|suffered|thrashed|humbled", RegexOptions.IgnoreCase)),
-            ("win", new Regex(@"\bwin\b|victory|\bwon\b|comeback|\bbeat\b|three points|thrash|stars in|drives .* forward", RegexOptions.IgnoreCase)),
+            ("unrest", new Regex(@"irreconcilable|wants out|(?<!\b(withdraws|withdrew|withdrawn|withdrawing|rejects|rejected|refuses|refused|refusal of) (a |his |her |their )?)transfer request|\bunhappy\b(?! (after|despite|with (the )?(result|performance|defeat|draw|loss))\b)|unhappiness|efforts to leave|(?<!\bno )complain|moaning|unsettled|uncertain future|way out of the club", RegexOptions.IgnoreCase)),
+            ("crisis", new Regex(@"(?<!\b(thrive|thrives|thriving|flourish|flourishes|best|cope|copes|handle|handles) )under pressure|pressure (is )?(building|mounts)|under fire|sacked|sack race|crisis|serious questions|all is not well|below expectations", RegexOptions.IgnoreCase)),
+            // 0.6.9: a new manager is not a win (28 Nov: "CANARIES HIRE PAPSZUN IN LANDMARK SEASON" got "sounds like a belter")
+            ("appointment", new Regex(@"\b(hires?|hired|appoint(s|ed|ment)|new (manager|head coach|boss)|takes (the )?(reins|charge)|handed the hot seat|named (as )?(the )?(new )?(manager|head coach|boss))\b", RegexOptions.IgnoreCase)),
+            ("injury", new Regex(@"injur|(?<!\bgoal (was |is )?(correctly |wrongly |rightly )?)ruled out|sidelined|\bout for (the (rest|season|next|remainder)|rest of|a (while|month|few|couple|spell|long)|(several|up to|around|about|six|two|three|four|five|eight|ten|\d+) |weeks|months)|(?<!opportunity )\bknock\b(?![- ](out|off|on|back|the|ball)\b)|knock to|\bscan\b|surgery", RegexOptions.IgnoreCase)),
+            ("award", new Regex(@"of the month|(?<!\b(game|match|goal) )of the week|award(?!ed (a |the )?(penalty|free[- ]kick|compensation|damages|walkover|points))|scoops|accolade|team of the (week|month|season|year)", RegexOptions.IgnoreCase)),
+            // 0.6.9: a goal on debut is about the match, not the signing (28 Nov: "LANKSHEAR SCORES ON SHEFFIELD UNITED DEBUT" got
+            // "Now announce a striker and it's a perfect window"); 0.6.10: any debut (a youngster's first game is not a signing)
+            ("debut", new Regex(@"\bdebut(s|ant|ants)?\b", RegexOptions.IgnoreCase)),
+            // 0.6.10: a new contract for one of the club's own is not a signing
+            ("renewal", new Regex(@"\b(signs|signed|pens|agrees|commits to) (a )?(bumper |new |\S+-year |long-term )+(deal|contract)|contract (extension|renewal)|extends? (his|her|their) (deal|contract|stay)", RegexOptions.IgnoreCase)),
+            // 0.6.10: "leaves" only as leaving a club (not "leaves fans purring", "defeat leaves X downhearted"); not a cup "exit"
+            ("sale", new Regex(@"\b(sold(?! out)|sells|sale of|(?<!\bselling )selling(?! clubs?\b)|departs|departure|(leaves|left) ((?-i:[\u0003A-ZÀ-Þ])\S*( \S+){0,2}? (for|to join|on (loan|a free))|the club)|as (he|she|they) leaves|(?<!\b(cup|league|competition|tournament|round|european|continental|early|group[- ]stage|premier league|champions league|europa league|conference league|fa cup|efl cup|play-?off) )exit|offloaded)\b", RegexOptions.IgnoreCase)),
+            ("signing", new Regex(@"\bsignings?\b|\bsigned\b|(?<!\b(encouraging|positive|good|promising|early|worrying|warning|showing|any|no|the|some|clear|first) )\bsigns\b(?! (of|off)\b)|\bjoins\b(?! (the )?(race|chase|queue|hunt|list|calls|chorus|fight|battle|scramble|quest|forces|in)\b)|\bjoined\b|completed the|unveil|on loan|loan (move|deal|capture)|\bcaptur\w*\b(?! (the )?imagination)|(?<!\bno )new arrivals?", RegexOptions.IgnoreCase)),
+            ("draw", new Regex(@"(?<!\b(group|cup|better|kind|tough|easy|favourable|plum|round|final) )\bdraw\b(?! (has|pits|has paired|has matched|throws)\b)|\bdrew\b|stalemate|share the spoils|held to(?! ransom)|goalless (draw|stalemate|game|match|affair|encounter)|all square", RegexOptions.IgnoreCase)),
+            ("defeat", new Regex(@"(?<!\bun)defeat|(?<!\bun)beaten|(?<!\blove )\blost\b(?! (for words|respect|passion|it|our cool|his cool|her cool|their cool|the plot|faith|patience|confidence|interest|touch)\b)|\blosing (run|streak|start|sequence|record|to|at|away|again|at home|in)\b|suffered (\S+ ){0,3}(defeat|loss|disappointment|relegation|heartbreak|humiliation|setback)|thrashed|humbled", RegexOptions.IgnoreCase)),
+            ("win", new Regex(@"(?<!(?<!\b(went on|go on|goes on|roar back|roars back|roared back|come back|comes back|came back|battle back|battles back|battled back|fight back|fights back|fought back|hold on|holds on|held on|hang on|hung on|pleased|delighted|happy|relieved|lucky|proud|glad|thrilled|content|enough|managed) )\bto |\b(can|could|must|should|will|would) )\bwin\b(?! (expected|predicted|likely|needed|required)\b)|(?<!\b(moral|confident of|hopes? (of|for)|hoping for|to|expects?|predicts?|eyes|targets?|chasing|seeking|all out for) )victory|\bwon\b(?!['’])|(?<!\bmake (a |his |her |their )?)\bcomeback\b(?! trail)|(?<!(?<!\b(went on|go on|goes on|roar back|roars back|roared back|come back|comes back|came back|battle back|battles back|battled back|fight back|fights back|fought back|hold on|holds on|held on|hang on|hung on|pleased|delighted|happy|relieved|lucky|proud|glad|thrilled|content|enough|managed) )\bto |\b(can|could|will|would|must|should|cannot|can't) )\bbeat\b(?! the clock)|three points|\bthrash(es)?\b(?! out)|stars in|drives .* forward", RegexOptions.IgnoreCase)),
             ("preview", new Regex(@"ahead of|preview|all eyes on|clash|travel to|welcome .* to|face .* (on|this)", RegexOptions.IgnoreCase)),
         };
         static readonly HashSet<string> Bad = new HashSet<string> { "storm", "unrest", "crisis", "injury", "defeat" };
@@ -602,6 +613,8 @@ namespace FM27MediaMod
             }
             // what kind of story: the headline first, then the first sentence, then the whole text (0.6.5)
             s.Kind = KindOf(s.Head) ?? KindOf(FirstSentence(s.Body)) ?? KindOf(s.All) ?? "other";
+            // 0.6.9: these two have no posts of their own; a debut goal for us takes our result below when SI's sentence ties one
+            if (s.Kind == "debut" || s.Kind == "appointment" || s.Kind == "renewal") { s.ResultWhy = s.Kind + "->other "; s.Kind = "other"; }
             // whose result is it (0.6.6): "Middlesbrough ease to victory" is a defeat for us, "QPR promotion bid takes hit"
             // (after a 3-1 defeat to Sheffield United) a win. SI's own result sentence decides; a result word that can't be
             // tied to us only counts when a headline names us before it, otherwise the fans post about nothing in particular.
@@ -641,7 +654,7 @@ namespace FM27MediaMod
             }
             return s;
         }
-        static Regex KindRx(string kind) { foreach (var (k, rx) in Kinds) if (k == kind) return rx; return new Regex("(?!)"); }
+        internal static Regex KindRx(string kind) { foreach (var (k, rx) in Kinds) if (k == kind) return rx; return new Regex("(?!)"); }
         static string KindOf(string text)
         {
             if (string.IsNullOrEmpty(text)) return null;

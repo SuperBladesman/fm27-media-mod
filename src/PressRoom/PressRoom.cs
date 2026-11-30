@@ -25,7 +25,7 @@ namespace FM27MediaMod
     [BepInPlugin(GUID, "FM27 Media Mod Press Room", Version)]
     public class PressRoom : BasePlugin
     {
-        internal const string Version = "0.15.3";
+        internal const string Version = "0.15.5";
         public const string GUID = "uk.nik.fm27mediamod.pressroom";
         internal static BepInEx.Logging.ManualLogSource L;
         internal static int LeadShare; internal static bool Pills, Briefing;
@@ -541,6 +541,28 @@ namespace FM27MediaMod
         internal static void OnOutlet(string outlet) { CurOutlet = Visible(outlet).Trim(); Decide(); }
         internal static void OnJournalist(string name) { CurJournalist = Visible(name).Trim(); Decide(); }
         internal static string DecidedQ;
+        // 0.15.4: the people SI's question names (links to a profile), for the stories that match on topic words
+        internal static List<KeyValuePair<string, string>> QPeople = new List<KeyValuePair<string, string>>();
+        static string PrevJournalist = ""; static int PrevConf = -1;
+        static string Surname(string n) { var p = (n ?? "").Trim().Split(' '); return p[p.Length - 1]; }
+        // true when the question names someone other than the story's own people: a story that only shares a topic word
+        // ("future", "first-team") with a question about another player waits (28 Nov: "Word is things have soured between you
+        // and Harrison Burrows. At just 18, is Riedl more about the future than the here and now?")
+        internal static bool NamesOther(params string[] subjects)
+        {
+            foreach (var kv in QPeople)
+            {
+                bool ours = false;
+                foreach (var s in subjects)
+                {
+                    if (string.IsNullOrEmpty(s) || s == "you") continue;
+                    var last = Surname(s);
+                    if (kv.Key == s || (last.Length > 2 && (kv.Key.EndsWith(last) || kv.Value.Contains(last)))) { ours = true; break; }
+                }
+                if (!ours) return true;
+            }
+            return false;
+        }
 
         internal static void Decide()
         {
@@ -548,11 +570,24 @@ namespace FM27MediaMod
             if (string.IsNullOrEmpty(CurOutlet) || string.IsNullOrEmpty(CurJournalist)) return;
             if (LastQText == DecidedQ) { LastQ = null; return; }
             var q = LastQText; var el = LastQ; LastQ = null; DecidedQ = q;
+            // 0.15.4: the same journalist again, straight after: SI's follow-up question, which often points back ("a player
+            // stepped out of line like that"). No opener or greeting goes in between (28 Nov: "The phone lines have been red hot
+            // this week. What would happen at Sheffield United if a player stepped out of line like that?").
+            bool followUp = CurJournalist == PrevJournalist && Record.Conf == PrevConf;
+            PrevJournalist = CurJournalist; PrevConf = Record.Conf;
+            try { QPeople = Record.People(q); } catch { QPeople = new List<KeyValuePair<string, string>>(); }
+            if (followUp) W("follow-up", CurOutlet + " / " + CurJournalist, Plain(q));
             Word.NextQuestion();
             Deals.SeeQuestion(q);
             var k = Classify(CurOutlet);
             uint h = Hash(Plain(q));
             string lead = null;
+            // 0.15.4: the journalist's own version is decided first, and the stories below check the question as it will be shown.
+            // A version can drop the words a story was matched on (28 Nov: "Cannon and Donovan were reunited in attack" matched
+            // SI's "...set you tactically?", but the phone-in version shown was "A caller wants to know the hardest part of planning
+            // for this").
+            var voiced = Voices.ForQuestion(q, CurJournalist);
+            var fitQ = voiced ?? q;
             if (MediaOffice.IsBanned(CurOutlet))
             {
                 // the press officer cuts in; SI's own "no comment" follows, so the game records it
@@ -560,27 +595,26 @@ namespace FM27MediaMod
                 Record.Add("ban", 0, "");
                 MediaOffice.ScheduleNoComment(el, q, CurOutlet);
             }
-            if (lead == null) lead = MediaOffice.OneOff(CurOutlet, CurJournalist);
-            if (lead == null) lead = NoShow.Talk(CurJournalist, h);   // 0.13.3: back after sending the assistant
-            if (lead == null && Grudges.All.TryGetValue(CurJournalist, out var g) && g.Left > 0)
+            if (lead == null && !followUp) lead = MediaOffice.OneOff(CurOutlet, CurJournalist);
+            if (lead == null && !followUp) lead = NoShow.Talk(CurJournalist, h);   // 0.13.3: back after sending the assistant
+            if (lead == null && !followUp && Grudges.All.TryGetValue(CurJournalist, out var g) && g.Left > 0)
             {
                 var pool = g.Why == "storm" ? AfterStorm : g.Why == "cutshort" ? AfterCut : AfterNoComment;
                 lead = pool[h % (uint)pool.Length];
                 g.Left--; Grudges.Save();
             }
-            if (lead == null) lead = Pack.Talk(q, CurOutlet, CurJournalist, k);
-            if (lead == null) lead = Word.Leak(q, CurOutlet, CurJournalist, k);
-            if (lead == null) lead = Deals.Talk(q, CurOutlet, CurJournalist, k);
-            if (lead == null) lead = FanPress.Talk(q, CurOutlet, CurJournalist, k);
-            if (lead == null) { lead = Medical.Talk(q, CurOutlet, CurJournalist, k, out var medSubject); if (lead != null) ExtraSubject = medSubject; }   // 0.13.5: the Treatment Room's stories
-            if (lead == null) { lead = Pairs.Talk(q, CurOutlet, CurJournalist, k, out var pairSubject); if (lead != null) ExtraSubject = pairSubject; }   // 0.13.6: the Partnerships plugin's stories
-            if (lead == null) { lead = Incidents.Talk(q, CurOutlet, CurJournalist, k, out var incSubject); if (lead != null) ExtraSubject = incSubject; }
+            if (lead == null) lead = Pack.Talk(fitQ, CurOutlet, CurJournalist, k);
+            if (lead == null) lead = Word.Leak(fitQ, CurOutlet, CurJournalist, k);
+            if (lead == null) lead = Deals.Talk(fitQ, CurOutlet, CurJournalist, k);
+            if (lead == null) lead = FanPress.Talk(fitQ, CurOutlet, CurJournalist, k);
+            if (lead == null) { lead = Medical.Talk(fitQ, CurOutlet, CurJournalist, k, out var medSubject); if (lead != null) ExtraSubject = medSubject; }   // 0.13.5: the Treatment Room's stories
+            if (lead == null) { lead = Pairs.Talk(fitQ, CurOutlet, CurJournalist, k, out var pairSubject); if (lead != null) ExtraSubject = pairSubject; }   // 0.13.6: the Partnerships plugin's stories
+            if (lead == null) { lead = Incidents.Talk(fitQ, CurOutlet, CurJournalist, k, out var incSubject); if (lead != null) ExtraSubject = incSubject; }
             if (lead == null) lead = Record.Callback(q, k);
-            if (lead == null) lead = MediaOffice.Opener(CurOutlet, CurJournalist, h);
+            if (lead == null && !followUp) lead = MediaOffice.Opener(CurOutlet, CurJournalist, h);
             if (GenericConf != Record.Conf) { GenericConf = Record.Conf; GenericThisConf = 0; }
-            // 0.12.0: the journalist's own version is decided first; it is already in that outlet's voice, so no generic lead-in on top
-            var voiced = Voices.ForQuestion(q, CurJournalist);
-            if (lead == null && voiced == null && LeadShare > 0 && h % 100 < (uint)LeadShare && GenericThisConf < GenericPerConference)
+            // 0.12.0: the journalist's own version (decided above) is already in that outlet's voice, so no generic lead-in on top
+            if (lead == null && !followUp && voiced == null && LeadShare > 0 && h % 100 < (uint)LeadShare && GenericThisConf < GenericPerConference)
             {
                 var pool = k == Kind.Broadcast && IsRadio(CurOutlet) ? RadioLeads : Leads[k];
                 for (int i = 0; i < pool.Length && lead == null; i++)

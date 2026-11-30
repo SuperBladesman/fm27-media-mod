@@ -153,6 +153,7 @@ namespace FM27MediaMod
                 if (!On || !JournoOn || !QId.TryGetValue(shown, out var id)) return null;
                 var j = Pack.Get(journalist); if (j == null) return null;
                 var cands = VoiceCore.Candidates(id, new[] { CharKeys(j.T), OutletKeys(j) }, true);
+                if (PressRoom.Classify(j.Outlet) == PressRoom.Kind.Digital) cands = VoiceCore.ForReaders(cands);   // 0.15.4: readers, not callers
                 if (cands.Count <= 1) return null;
                 var vals = VoiceCore.Values(id, shown, out var why);
                 if (vals == null) { PressRoom.W("voices", "journo miss", id + "\t" + why); return null; }

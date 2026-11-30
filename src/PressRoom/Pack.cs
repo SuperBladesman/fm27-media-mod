@@ -413,7 +413,8 @@ namespace FM27MediaMod
         internal static bool WonToday => TodayR == 'W' && Desk.DateKnown && TodayDate == Desk.Today;
 
         // the questions a form or pressure opener fits: about the run, the results, the pressure or the job
-        static readonly Regex FormQ = new Regex(@"\b(form|run|results?|defeats?|loss(es)?|losing|lost|pressure|job|future|board|sack\w*|confidence|bounce back|respond|response|turn(ing)? (it|things) around|struggl\w*|poor|slump|crisis|winless|without a win|table|position|standings|season|critic\w*|worried|concern\w*)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        // 0.15.5: a pressure line needs a question about pressure: not every "season", "result", "position" or "response" (28 Nov audit)
+        static readonly Regex FormQ = new Regex(@"\b(form|(bad|poor|winless|losing|this|recent|long|difficult) run|run of|results|defeats?|loss(es)?|losing (run|streak|start|games|matches|again)|(?<!love )lost|pressure|(your|the|his|her) job|future|the board|sack\w*|bounce back|turn(ing)? (it|things) around|struggl\w*|slump|crisis|winless|without a win|critic\w*|worried|concern\w*)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         // ---------- our results and pressure stories, from the news ----------
         static readonly Regex KeyFindings = new Regex(@"^(?:[A-Z]{1,4}: )?(.+?) (\d{1,2})-(\d{1,2}) (.+?): Key Findings$", RegexOptions.Compiled);
@@ -511,7 +512,6 @@ namespace FM27MediaMod
         // ---------- in the room ----------
         static int UTurnConf = -1, FeudConf = -1, PressureConf = -1, TalkConf = -1, TalkThis;
         internal static int PerConference = 2;
-        static readonly Regex TransferQ = new Regex(@"\b(transfer|window|sign|signed|signing|sell|sold|sale|depart\w*|deal|future|squad|replace\w*|recruit\w*|market|business)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
         static string WhenSaid(int gap) => gap <= 1 ? "at your last press conference" : gap <= 3 ? "a couple of press conferences ago" : gap <= 10 ? "a few weeks back" : "a while back";
         static string Cap(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
 
@@ -551,7 +551,7 @@ namespace FM27MediaMod
                     {
                         if (u.State != "pending" || u.SaidConf >= conf) continue;
                         var s = Surname(u.Player);
-                        if (!TransferQ.IsMatch(v) && v.IndexOf(s, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                        if (!Word.Transfer.IsMatch(v) && v.IndexOf(s, StringComparison.OrdinalIgnoreCase) < 0) continue;   // 0.15.5: the shared transfer words
                         var line = Cap(WhenSaid(conf - u.SaidConf)) + ", you said this about " + s + ": " + PressRoom.Record.Quote(u.Quote) + " " +
                                    (u.Kind == "sold" ? s + " has gone since." : s + " has signed since.");
                         u.State = "used"; u.CaughtConf = conf; UTurnConf = conf;

@@ -126,6 +126,30 @@ namespace FM27MediaMod
             if (withBase && e.Base != null) res.Add(new KeyValuePair<string, string>("base", ""));
             return res;
         }
+        // 0.15.4: an online or magazine outlet borrows a phone-in version only once its callers and listeners are readers, and not
+        // at all if anything else in it is radio talk (the phones, the lines, texts, the switchboard, on air). Until now OneFootball,
+        // Sporting Life and FourFourTwo asked questions for their "callers" (28 Nov).
+        static readonly Regex Callers = new Regex(@"\b([Cc]all|[Ll]isten)ers\b", RegexOptions.Compiled);
+        static readonly Regex Caller = new Regex(@"\b([Cc]all|[Ll]isten)er\b", RegexOptions.Compiled);
+        static readonly Regex RadioTalk = new Regex(@"\b(phones?|phoned|phone[- ]?ins?|lines|texts?|texted|texting|switchboard|rang|ringing|ring in|calls?|called in|calling in|on air|airwaves|station|stations|studio|the show|our show|programme)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        internal static string ForReaders(string v)
+        {
+            if (string.IsNullOrEmpty(v)) return v;
+            var r = Callers.Replace(v, m => (char.IsUpper(m.Value[0]) ? "R" : "r") + "eaders");
+            r = Caller.Replace(r, m => (char.IsUpper(m.Value[0]) ? "R" : "r") + "eader");
+            return RadioTalk.IsMatch(Tok.Replace(r, "")) ? null : r;
+        }
+        internal static List<KeyValuePair<string, string>> ForReaders(List<KeyValuePair<string, string>> c)
+        {
+            var res = new List<KeyValuePair<string, string>>();
+            foreach (var kv in c)
+            {
+                if (kv.Key != "journo:phonein") { res.Add(kv); continue; }
+                var r = ForReaders(kv.Value);
+                if (r != null) res.Add(new KeyValuePair<string, string>("journo:phonein>readers", r));
+            }
+            return res;
+        }
         // the least-used candidate (uses counted per save by the caller), ties broken by salt
         internal static int Pick(List<KeyValuePair<string, string>> c, Func<string, int> used, uint salt)
         {

@@ -29,7 +29,9 @@ namespace FM27MediaMod
         static string Last(string n) { var p = (n ?? "").Trim().Split(' '); return p[p.Length - 1]; }
         static string Num(string n) { switch (n) { case "2": return "two"; case "3": return "three"; case "4": return "four"; case "5": return "five"; case "6": return "six"; default: return n; } }
         const RegexOptions RX = RegexOptions.IgnoreCase | RegexOptions.Compiled;
-        static readonly Regex Topic = new Regex(@"\b(injur\w*|fit|fitness|fully fit|knock\w*|medical|physio\w*|treatment|rest|rested|resting|return\w*|comeback|back in|niggle\w*|hamstring|groin|thigh|calf|ankle|knee|scan|strain\w*|absen\w*|missing|unavailable|available|availability|squad|selection|team news|workload|fatigue|tired)\b", RX);
+        // 0.15.5 (the 28 Nov clash audit): not every "squad" question; not "the rest of the season", "fit into the system", "an
+        // emotional return", "knocked out", "unfair treatment", "a strained relationship", "missing out", "a comeback win"
+        static readonly Regex Topic = new Regex(@"\b(injur\w*|fit\b(?! (into|in|the|with|a|his|her|their)\b)|fitness|fully fit|(?<!opportunity )knocks?\b(?![- ](on|out|off|back|the)\b)|medical|physio\w*|treatment room|(?<!the )rest\b(?! of\b)|rested|resting|return(s|ing|ed)? (from|to (fitness|action|training|full))|return date|comeback\b(?! (win|victory)\b)|back in (training|contention|the (side|team|squad|starting|line-?up))|niggle\w*|hamstring|groin|thigh|calf|ankle|knee|scan|absen\w*|(?<!belief )missing\b(?! out\b)|unavailable|(?<!\b(has|have|had|options|experience) )available\b(?! to (him|her|them)\b)|availability|selection|team news|workload|fatigue|tired)\b", RX);
 
         static readonly string[] Recurrence =
         {
@@ -114,7 +116,7 @@ namespace FM27MediaMod
                 {
                     if (Raised.ContainsKey(x.Id) || x.Player.Length == 0 || !Known.Contains(x.Kind)) continue;   // 0.13.7: an unknown kind no longer blocks the rest
                     bool named = vq.IndexOf(Last(x.Player), StringComparison.OrdinalIgnoreCase) >= 0;
-                    if (!named && !topic) continue;
+                    if (!named && (!topic || PressRoom.NamesOther(x.Player))) continue;   // 0.15.4: not on a question about someone else
                     int chance = named ? 90 : 60;
                     if (k == PressRoom.Kind.Broadsheet && !named) chance /= 2;
                     if (Hash(x.Id + "|" + journalist + "|" + conf) % 100 >= (uint)chance) continue;

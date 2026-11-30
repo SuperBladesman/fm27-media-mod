@@ -14,7 +14,7 @@ using UnityEngine.UIElements;
 
 namespace FM27MediaMod
 {
-    [BepInPlugin(GUID, "FM27 Media Mod Tabloid Layer", "0.6.8")]
+    [BepInPlugin(GUID, "FM27 Media Mod Tabloid Layer", "0.6.10")]
     public class Tabloid : BasePlugin
     {
         public const string GUID = "uk.nik.fm27mediamod.tabloid";
@@ -53,7 +53,7 @@ namespace FM27MediaMod
             try { new Harmony(GUID).PatchAll(typeof(HeadlinePatch)); } catch (Exception e) { Log.LogError("Tabloid layer not active: " + e.Message); }
             try { new Harmony(GUID).PatchAll(typeof(FanPatch)); } catch (Exception e) { Log.LogError("Fan reactions not active: " + e.Message); }
             try { new Harmony(GUID).PatchAll(typeof(HeadlinePatch_Apply)); new Harmony(GUID).PatchAll(typeof(FanPatch_Apply)); } catch (Exception e) { Log.LogWarning("Tabloid: ApplyText hooks not active (fine before the 17 Nov patch): " + e.Message); }
-            Log.LogInfo($"FM27 Media Mod Tabloid Layer 0.6.8 loaded (share {Share}%, capitals {Caps}, the terraces {Terraces.On}, extra fan posts {(Terraces.On ? 0 : Fans)}).");
+            Log.LogInfo($"FM27 Media Mod Tabloid Layer 0.6.10 loaded (share {Share}%, capitals {Caps}, the terraces {Terraces.On}, extra fan posts {(Terraces.On ? 0 : Fans)}).");
         }
 
         internal static void Fail(string where, Exception e) { if (Errors++ < 20) L.LogWarning($"[{where}] {e.GetType().Name}: {e.Message}"); }
@@ -235,16 +235,12 @@ namespace FM27MediaMod
         internal static readonly UnityEngine.Color Body = new UnityEngine.Color(0.90f, 0.90f, 0.93f, 1f);
 
         // (kind, keywords) checked in order against the story's headline and text
+        // 0.6.10: the same words as The Terraces (the clash audit of 28 Nov), so the extra posts don't call "unbeaten" a defeat either
         static readonly (string kind, Regex rx)[] Kinds =
         {
-            ("storm", new Regex(@"storm(ed|ing)? out|blows top|loses cool|lost (his|her|their) cool|walked out of|refus(ed|es|ing) to (answer|comment)|declined to (answer|comment)|no comment", RegexOptions.IgnoreCase)),
-            ("unrest", new Regex(@"irreconcilable|wants out|transfer request|unhappy|ramps up (his|her|their) efforts to leave|complain|moaning|unsettled", RegexOptions.IgnoreCase)),
-            ("crisis", new Regex(@"pressure|heat (building|mounts)|under fire|sack|position is|crisis|serious questions|all is not well|below expectations", RegexOptions.IgnoreCase)),
-            ("injury", new Regex(@"injur|ruled out|sidelined|virus|knock|scan", RegexOptions.IgnoreCase)),
-            ("award", new Regex(@"of the month|of the week|award|scoops|accolade", RegexOptions.IgnoreCase)),
-            ("signing", new Regex(@"signing|signed|joins|completed the|debut|unveil|loan", RegexOptions.IgnoreCase)),
-            ("defeat", new Regex(@"defeat|beaten|lost|losing|suffered", RegexOptions.IgnoreCase)),
-            ("win", new Regex(@"\bwin\b|victory|won\b|comeback|beat\b|three points", RegexOptions.IgnoreCase)),
+            ("storm", Story.KindRx("storm")), ("unrest", Story.KindRx("unrest")), ("crisis", Story.KindRx("crisis")),
+            ("injury", Story.KindRx("injury")), ("award", Story.KindRx("award")), ("signing", Story.KindRx("signing")),
+            ("defeat", Story.KindRx("defeat")), ("win", Story.KindRx("win")),
         };
 
         // {club} = the club's nickname from SI's own hashtags, {who} = the story's first subject
