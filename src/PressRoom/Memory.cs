@@ -24,7 +24,6 @@ namespace FM27MediaMod
         static string Root => Path.Combine(Paths.BepInExRootPath, "FM27MediaMod");
         static string Store => Path.Combine(Root, "saves");
         static string[] Files => new[] { PressRoom.Record.FileName, "media office.tsv", "whispers.tsv", "deals.tsv", "people.tsv", "grudges.tsv", "fans.tsv", "fan press.tsv", "incidents.tsv", Pack.FileName, Voices.FileName, Medical.StateName, Pairs.StateName, Reactions.FileName };
-        static string GamesDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Sports Interactive", "Football Manager 27", "games");
 
         internal static string CurrentPath = "", Status = "";
         // reloading memory touches what the screens read, so it waits for the main thread (the next text the game sets)
@@ -43,23 +42,29 @@ namespace FM27MediaMod
 
         // the save file named in the game's own record, logged in full the first times so the fields can be checked
         static int Dumped;
+        // 0.15.6: the game's own folder, name and extension (nfgf, nfgl, MqNC) make the path, so cloud saves and a moved
+        // FM folder work; FmFolders falls back to the name in the usual folders
         static string PathIn(SI.Core.Record r, string why)
         {
             string found = null;
             try
             {
                 if (r == null) return null;
+                FmFolders.StateDir = Root;
+                var fields = new List<KeyValuePair<uint, string>>();
                 foreach (var kv in r)
                 {
                     string s = ""; try { s = kv.Value.IsNull ? "" : kv.Value.AsString() ?? ""; } catch { }
                     if (Dumped < 40) { Dumped++; PressRoom.W("memory", why + " field " + FourCC(kv.Key) + " " + kv.Key, s.Length > 160 ? s.Substring(0, 160) : s); }
-                    if (found == null && s.EndsWith(".fm", StringComparison.OrdinalIgnoreCase)) found = s;
-                    else if (found == null && s.Length > 0 && s.Length < 200 && s.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 && File.Exists(Path.Combine(GamesDir, s + ".fm"))) found = Path.Combine(GamesDir, s + ".fm");
+                    fields.Add(new KeyValuePair<uint, string>(kv.Key, s));
                 }
+                found = FmFolders.SaveFrom(fields);
+                if (!Told) { Told = true; PressRoom.W("memory", "FM's folder", FmFolders.UserDir() + " (" + FmFolders.How + ")"); }
             }
             catch (Exception e) { PressRoom.Fail("memory record", e); }
             return found;
         }
+        static bool Told;
 
         internal static void OnStartLoading(SI.Core.Record r)
         {
@@ -74,18 +79,7 @@ namespace FM27MediaMod
             PressRoom.W("memory", "saving", p ?? "(no file named in the save record)");
         }
 
-        static string Newest(TimeSpan within)
-        {
-            try
-            {
-                if (!Directory.Exists(GamesDir)) return null;
-                var f = new DirectoryInfo(GamesDir).GetFiles("*.fm").OrderByDescending(x => x.LastWriteTimeUtc).FirstOrDefault();
-                if (f == null) return null;
-                if (within != TimeSpan.Zero && DateTime.UtcNow - f.LastWriteTimeUtc > within) return null;
-                return f.FullName;
-            }
-            catch { return null; }
-        }
+        static string Newest(TimeSpan within) { FmFolders.StateDir = Root; return FmFolders.Newest(within); }
 
         // ---------- the game has saved ----------
         internal static void OnSaved()

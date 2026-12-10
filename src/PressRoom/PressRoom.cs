@@ -25,7 +25,7 @@ namespace FM27MediaMod
     [BepInPlugin(GUID, "FM27 Media Mod Press Room", Version)]
     public class PressRoom : BasePlugin
     {
-        internal const string Version = "0.15.5";
+        internal const string Version = "0.15.6";
         public const string GUID = "uk.nik.fm27mediamod.pressroom";
         internal static BepInEx.Logging.ManualLogSource L;
         internal static int LeadShare; internal static bool Pills, Briefing;
@@ -35,6 +35,7 @@ namespace FM27MediaMod
         public override void Load()
         {
             L = Log;
+            FmFolders.StateDir = System.IO.Path.Combine(Paths.BepInExRootPath, "FM27MediaMod");
             MediaOffice.TabTop = Config.Bind("Media Office", "TabTop", 120, "How far down the screen the MEDIA tab sits on the right edge (in screen units; another mod's tab sits around 500).").Value;
             GenericPerConference = Config.Bind("Press room", "GenericLeadInsPerConference", 2, "At most this many plain lead-ins (\"For the viewers at home.\") per conference; memories, whispers, agents and supporters' views come on top.").Value;
             LeadShare = Config.Bind("Press room", "LeadInShare", 60, "Percent of press-conference questions that get a lead-in in the outlet's voice (0 = none).").Value;

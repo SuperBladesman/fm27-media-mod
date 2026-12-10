@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.9.5-beta (10th December 2026)
+
+Ready for FM27 27.2.0, and two fixes from your reports: memory for cloud saves and moved folders, and the language for moved folders.
+
+- **FM27 27.2.0.** SI's update changed six of the files the mod builds on, so 0.9.4's builder left SI's files alone: no blank questions, but none of the mod's own questions, chats and commentary either. The media data is moved onto SI's new files. SI gave text ids to about 90 reply lines that had none; four of them are lines the mod had already rewritten, and the mod's wording stays. Same language, **English (FM27 Media Mod 2)**: nothing new to choose. The plugins needed no change for 27.2.0.
+- **Memory with cloud saves and moved folders** (Press Room 0.15.6, Treatment Room 0.6.7, Partnerships 0.3.2). The mod keeps its memory with each save, but only looked for saves in `Documents\Sports Interactive\Football Manager 27\games`. With a cloud save, a save in a subfolder, or FM's folder moved to another drive, the save was never found, so every load started blank: the head of media gone, the Treatment Room and Partnerships with nothing to say. All three now take the save from the game's own record (folder, name and extension).
+- **The language with a moved FM folder** (builder 1.0.4). The builder only put the language in `Documents\...\languages` and failed with "Could not find a part of the path" when FM's folder had moved. It now finds FM's folder from the `--user_data_location` launch option, from the folder of a save the game has loaded, or from FM's own record of the last game saved. If it still can't, it builds nothing and keeps SI's files (no blank questions), and `builder.log` says what to do; the `LanguagesFolder` setting still overrides it. The Treatment Room's staff faces come from the same folder.
+- Nothing else changes: Tabloid 0.6.10, Media Lab 0.6.2, Team Talk Filter 0.3.1, Core 0.2.5 and Reader 0.2.3 are as in 0.9.4.
+
 ## v0.9.4-beta (30th November 2026)
 
 Uninstalling made safe, and everyone brought up to the build I play with: the press and the fans read the news far more carefully.

@@ -8,6 +8,8 @@
 //  - 1.0.3: if none of the Media Mod's own plugins is installed any more (a player removed them but left this builder), nothing
 //    is built: SI's own media.fmf and simatch.fmf are put back from the backups, FM's caches are moved aside, and the log says
 //    to delete the builder's folder to finish. Three players in a week removed the plugins but not the builder (30 Nov).
+//  - 1.0.4: the languages folder is FM's own folder, wherever the player keeps it (Patcher.cs, FmFolders.cs). If that folder
+//    can't be found, nothing is built and SI's files stay (or go back), so no question shows blank; the log says what to do.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -32,6 +34,13 @@ namespace FM27MediaMod.Builder
         public static void Run(BuildSettings s, Action<string> log)
         {
             if (!ModPluginsPresent(s)) { PutSiBack(s, log); return; }
+            // 1.0.4: the mod's questions need the mod's language, which goes in FM's own folder. If that folder can't be found
+            // (moved to another drive, and nothing says where), build nothing and keep SI's files, so no question shows blank
+            if (s.Language && !string.IsNullOrEmpty(s.LanguagesDir) && !Directory.Exists(s.LanguagesDir))
+            {
+                var fmDir = FmDirOf(s);
+                if (string.IsNullOrEmpty(fmDir) || !Directory.Exists(fmDir)) { log(NoFmFolder(fmDir)); PutSiBack(s, log, true); return; }
+            }
             Directory.CreateDirectory(s.StateDir);
             var statePath = Path.Combine(s.StateDir, "builder state.tsv");
             var st = ReadState(statePath);
@@ -150,9 +159,17 @@ namespace FM27MediaMod.Builder
             catch { return true; }   // can't tell: behave as before
         }
 
-        static void PutSiBack(BuildSettings s, Action<string> log)
+        static string FmDirOf(BuildSettings s) => Path.GetDirectoryName(s.LanguagesDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        static string NoFmFolder(string fmDir) =>
+            "language: FM27's own folder was not found at " + fmDir + ", so nothing is built this time (without the mod's language its questions would show blank). " +
+            "If you moved that folder (FM's Preferences > Detailed > Your World, or the --user_data_location launch option): start FM, load a save, then restart FM, and the builder finds it; " +
+            "or set LanguagesFolder in BepInEx\\config\\uk.nik.fm27mediamod.builder.cfg to the languages folder inside it (for example D:\\Games\\Sports Interactive\\Football Manager 27\\languages)";
+
+        // 1.0.3: no plugins left (uninstall). 1.0.4: also when the language can't be built (forLanguage), without the uninstall lines
+        static void PutSiBack(BuildSettings s, Action<string> log, bool forLanguage = false)
         {
-            log("none of the Media Mod's plugins (Press Room, Tabloid, Media Lab, Team Talk Filter) is installed, so nothing is built");
+            var tag = forLanguage ? "media" : "uninstall";
+            if (!forLanguage) log("none of the Media Mod's plugins (Press Room, Tabloid, Media Lab, Team Talk Filter) is installed, so nothing is built");
             var statePath = Path.Combine(s.StateDir, "builder state.tsv");
             var st = ReadState(statePath);
             bool restored = false, stuck = false;
@@ -173,18 +190,24 @@ namespace FM27MediaMod.Builder
                             File.Move(tmp, p, true);
                             st[a + ".out"] = ""; st[a + ".data"] = ""; st[a + ".restored"] = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
                             restored = true;
-                            log("uninstall: SI's own " + a + " put back from " + Path.GetFileName(b));
+                            log(tag + ": SI's own " + a + " put back from " + Path.GetFileName(b) + (forLanguage ? " for now" : ""));
                         }
-                        else { stuck = true; log("uninstall: " + a + " still holds the mod, and SI's original isn't in the backups"); }
+                        else { stuck = true; log(tag + ": " + a + " still holds the mod, and SI's original isn't in the backups"); }
                     }
-                    else if (HoldsModContent(new FmfArchive(cur))) { stuck = true; log("uninstall: " + a + " still holds the mod's changes, but not from a build this builder remembers"); }
+                    else if (HoldsModContent(new FmfArchive(cur))) { stuck = true; log(tag + ": " + a + " still holds the mod's changes, but not from a build this builder remembers"); }
                 }
-                catch (Exception e) { stuck = true; log("uninstall: " + a + " could not be checked or put back (" + e.Message + ")"); }
+                catch (Exception e) { stuck = true; log(tag + ": " + a + " could not be checked or put back (" + e.Message + ")"); }
             }
             if (restored)
             {
                 if (Directory.Exists(s.StateDir)) WriteState(statePath, st);
                 if (s.MoveCaches) MoveCaches(s, log);
+            }
+            if (forLanguage)
+            {
+                if (stuck) log("media: until the language is built, some of the mod's questions may show blank");
+                if (!restored && !stuck) log("media: the game's files are SI's own; the mod is built once FM's folder is found");
+                return;
             }
             if (stuck) log("uninstall: to finish, close FM, then in Steam right-click FM27 > Properties > Installed Files > Verify integrity of game files");
             if (!restored && !stuck) log("uninstall: the game's files are already SI's own");
@@ -231,6 +254,13 @@ namespace FM27MediaMod.Builder
         static void BuildLanguage(BuildSettings s, Dictionary<string, string> st, string dataVer, Action<string> log)
         {
             var langsFmf = Path.Combine(s.GameDir, "data", "game_simulation", "languages.fmf");
+            // 1.0.4: FM's folder is there but has no languages folder yet: make it (FM makes it at its first start)
+            if (!Directory.Exists(s.LanguagesDir))
+            {
+                var fmDir = FmDirOf(s);
+                if (string.IsNullOrEmpty(fmDir) || !Directory.Exists(fmDir)) { log(NoFmFolder(fmDir)); return; }
+                Directory.CreateDirectory(s.LanguagesDir); log("language: made the languages folder " + s.LanguagesDir);
+            }
             var tmpl = FindTemplate(s, log);
             if (tmpl == null)
             {

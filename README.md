@@ -1,6 +1,6 @@
 # Super Bladesman's FM27 Media Mod
 
-> **Public beta: v0.9.4-beta**, with the sister mods, the **Treatment Room** and **Partnerships**. Download them from the [Releases page](https://github.com/SuperBladesman/fm27-media-mod/releases); install steps are in [INSTALL.md](INSTALL.md).
+> **Public beta: v0.9.5-beta** (for FM27 27.2.0), with the sister mods, the **Treatment Room** and **Partnerships**. Download them from the [Releases page](https://github.com/SuperBladesman/fm27-media-mod/releases); install steps are in [INSTALL.md](INSTALL.md).
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/H8C42B2XK0)
 

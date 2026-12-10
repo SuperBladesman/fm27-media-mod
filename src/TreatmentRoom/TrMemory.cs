@@ -14,7 +14,6 @@ namespace FM27MediaMod
     {
         static string Root => TreatmentRoom.Dir;
         static string Store => Path.Combine(Root, "saves");
-        static string GamesDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Sports Interactive", "Football Manager 27", "games");
 
         static volatile Action Queued;
         internal static void Pump() { var a = Queued; if (a == null) return; Queued = null; try { a(); } catch (Exception e) { TreatmentRoom.Fail("memory pump", e); } }
@@ -29,17 +28,21 @@ namespace FM27MediaMod
         }
         static string Name(string path) => string.IsNullOrEmpty(path) ? "?" : Path.GetFileNameWithoutExtension(path);
 
+        // the game's own folder, name and extension (nfgf, nfgl, MqNC) make the path, so cloud saves and a moved FM folder
+        // work (FmFolders.cs, shared with Press Room and the builder)
         static string PathIn(SI.Core.Record r)
         {
             try
             {
                 if (r == null) return null;
+                FmFolders.StateDir = Root;
+                var fields = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<uint, string>>();
                 foreach (var kv in r)
                 {
                     string s = ""; try { s = kv.Value.IsNull ? "" : kv.Value.AsString() ?? ""; } catch { }
-                    if (s.EndsWith(".fm", StringComparison.OrdinalIgnoreCase)) return s;
-                    if (s.Length > 0 && s.Length < 200 && s.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 && File.Exists(Path.Combine(GamesDir, s + ".fm"))) return Path.Combine(GamesDir, s + ".fm");
+                    fields.Add(new System.Collections.Generic.KeyValuePair<uint, string>(kv.Key, s));
                 }
+                return FmFolders.SaveFrom(fields);
             }
             catch (Exception e) { TreatmentRoom.Fail("memory record", e); }
             return null;
@@ -48,18 +51,7 @@ namespace FM27MediaMod
         internal static void OnStartLoading(SI.Core.Record r) { var p = PathIn(r); PendingLoad = p ?? ""; PendingLoadAt = DateTime.Now; TreatmentRoom.W("memory", "loading", p ?? "(no file named)"); }
         internal static void OnDoSave(SI.Core.Record r) { var p = PathIn(r); if (p != null) { PendingSave = p; PendingSaveAt = DateTime.Now; } TreatmentRoom.W("memory", "saving", p ?? "(no file named)"); }
 
-        static string Newest(TimeSpan within)
-        {
-            try
-            {
-                if (!Directory.Exists(GamesDir)) return null;
-                var f = new DirectoryInfo(GamesDir).GetFiles("*.fm").OrderByDescending(x => x.LastWriteTimeUtc).FirstOrDefault();
-                if (f == null) return null;
-                if (within != TimeSpan.Zero && DateTime.UtcNow - f.LastWriteTimeUtc > within) return null;
-                return f.FullName;
-            }
-            catch { return null; }
-        }
+        static string Newest(TimeSpan within) { FmFolders.StateDir = Root; return FmFolders.Newest(within); }
 
         internal static void OnSaved()
         {

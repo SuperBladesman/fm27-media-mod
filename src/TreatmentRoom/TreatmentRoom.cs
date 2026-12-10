@@ -23,7 +23,7 @@ namespace FM27MediaMod
     public class TreatmentRoom : BasePlugin
     {
         public const string GUID = "uk.nik.fm27mediamod.treatmentroom";
-        public const string Version = "0.6.6";
+        public const string Version = "0.6.7";
         internal static string Dir;
         internal static ConfigEntry<bool> Enabled, LogRows, SeasonPanel, MovePills, RoomOn, MapStaff;
         internal static ConfigEntry<int> SeasonStartMonth, TabTop;
@@ -41,6 +41,7 @@ namespace FM27MediaMod
             TabTop = Config.Bind("Treatment Room", "TabTop", 620, "Where the MEDICAL tab starts on the right edge (Press Room's MEDIA tab sits at 120, Heffem's around 560). It moves down by itself past any other tab that would overlap.");
             SeasonStartMonth = Config.Bind("Panel", "SeasonStartMonth", 7, "The month the season starts in (7 = July, the English season). Injuries before it count as last season.");
             Dir = Path.Combine(Paths.BepInExRootPath, "FM27MediaMod");
+            FmFolders.StateDir = Dir;
             Directory.CreateDirectory(Dir);
             try { LogW = new StreamWriter(Path.Combine(Dir, "treatmentroom_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".tsv"), false, new UTF8Encoding(false)) { AutoFlush = true }; } catch { }
             W("start", "Treatment Room " + Version, Enabled.Value ? "enabled" : "disabled in config");

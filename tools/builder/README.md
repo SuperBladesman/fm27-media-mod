@@ -12,6 +12,7 @@ the mod's sources) into the shipped data in `data/`, which holds only the mod's 
 | `canon.py` | The canonical form of FM's XML used for patching (the C# builder follows the same rules). |
 | `mkpatch.py` | Writes `media.patch` from SI's and our unpacked media/simatch files, with SI's wording masked. |
 | `applyref.py` | Reference patch applier: SI's files + patches -> our files (must match file for file). |
+| `rebase_patch.py` | After an SI patch: moves `media.patch` onto SI's new files (old sections kept for files SI didn't change; SI's changes merged in canonical lines elsewhere, ours kept where both changed a line) and verifies every file. |
 
 Checks done for data version 1 (21 Nov 2026, against FM27 27.1.0, SI's patch of 17 Nov 2026):
 - language rebuilt from SI's files + data: byte-identical to the full build (v0.64);

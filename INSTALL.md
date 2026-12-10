@@ -66,6 +66,7 @@ Open `BepInEx\FM27MediaMod\builder.log` and look at the lines that start with `l
 - **"built"** or **"up to date"**: the language is in your languages folder (`Documents\Sports Interactive\Football Manager 27\languages`, as `FM27 Media Mod 2.ltf`). Look for **English (FM27 Media Mod 2)** in the list.
 - **"example.ltf is not there yet"**: you have 0.9.2 or earlier. Those versions looked for FM's language template in a form FM doesn't provide, so restarting FM never helped. Update to 0.9.3 or later and start FM: the builder makes the language from FM's own `example.zip`.
 - **"template was not found"**: FM's `example.zip` is missing from both your languages folder and the game's `data\game_simulation\templates\user_folder\languages`. Steam: verify the game files, then start FM again.
+- **"FM27's own folder was not found"** (0.9.5 and later) or **"Could not find a part of the path"** (earlier): you have moved FM's folder to another drive (FM's Preferences > Detailed > Your World, or the `--user_data_location` launch option) and the builder couldn't tell where. It builds nothing until it knows, so no question shows blank. Start FM, load a save, close FM and start it again: from 0.9.5 the mod remembers the folder of the save you loaded. Or tell it directly: with FM closed, open `BepInEx\config\uk.nik.fm27mediamod.builder.cfg` in Notepad and set `LanguagesFolder` to the `languages` folder inside your moved FM folder, for example `LanguagesFolder = D:\Games\Sports Interactive\Football Manager 27\languages`.
 
 ---
 
@@ -75,7 +76,7 @@ Open `BepInEx\FM27MediaMod\builder.log` and look at the lines that start with `l
 2. Start FM. If the builder's data has changed, it rebuilds (10 to 30 seconds); otherwise it checks in under a second.
 3. If the language number has gone up, choose the new one in **Preferences > Language**. The older `FM27 Media Mod <n>.ltf` stays in your languages folder; you can delete it (and its `.ltc`) with FM closed.
 
-From 0.9.1 to 0.9.4 the language stays at **English (FM27 Media Mod 2)**, so there's nothing to choose. If your language was never made (see [If the language isn't in the list](#if-the-language-isnt-in-the-list)), 0.9.3 and later make it at the next start: then choose it.
+From 0.9.1 to 0.9.5 the language stays at **English (FM27 Media Mod 2)**, so there's nothing to choose. If your language was never made (see [If the language isn't in the list](#if-the-language-isnt-in-the-list)), 0.9.3 and later make it at the next start: then choose it.
 
 ---
 
@@ -112,7 +113,7 @@ The game's `media.fmf` or `simatch.fmf` already has mod changes in it that the b
 
 ## Your saves
 
-The mod keeps its own memory (what you said, who you've upset, your press office, and the Treatment Room's and Partnerships' records) **per save**, in `BepInEx\FM27MediaMod`. Loading a save brings back that save's memory; a new game starts fresh. What the mod learns after your last save is lost if you reload without saving, as it is in the game.
+The mod keeps its own memory (what you said, who you've upset, your press office, and the Treatment Room's and Partnerships' records) **per save**, in `BepInEx\FM27MediaMod`. Loading a save brings back that save's memory; a new game starts fresh. From 0.9.5 this works wherever the save is: cloud saves, a moved FM folder and subfolders included (up to 0.9.4 only saves in `Documents\...\games` were found, so other loads started with a blank memory). What the mod learns after your last save is lost if you reload without saving, as it is in the game.
 
 ## Settings
 

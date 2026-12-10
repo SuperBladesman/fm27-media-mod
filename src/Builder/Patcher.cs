@@ -8,7 +8,7 @@ using BepInEx.Preloader.Core.Patching;
 
 namespace FM27MediaMod.Builder
 {
-    [PatcherPluginInfo("uk.nik.fm27mediamod.builder", "FM27 Media Mod Builder", "1.0.3")]
+    [PatcherPluginInfo("uk.nik.fm27mediamod.builder", "FM27 Media Mod Builder", "1.0.4")]
     public class BuilderPatcher : BasePatcher
     {
         // data\ beside this DLL (BepInEx\patchers\FM27MediaMod Builder\data), wherever BepInEx loaded it from
@@ -30,10 +30,12 @@ namespace FM27MediaMod.Builder
             {
                 var enabled = Config.Bind("Builder", "Enabled", true, "Build the mod's language file and media changes from your own FM27 files when needed (first run, after an SI patch, after a mod update).").Value;
                 if (!enabled) { Say("builder switched off in the config"); return; }
-                var docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
                 var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                var langDir = Config.Bind("Builder", "LanguagesFolder", "", "FM27's languages folder. Empty = Documents\\Sports Interactive\\Football Manager 27\\languages.").Value;
-                if (string.IsNullOrWhiteSpace(langDir)) langDir = Path.Combine(docs, "Sports Interactive", "Football Manager 27", "languages");
+                var langDir = Config.Bind("Builder", "LanguagesFolder", "", "FM27's languages folder. Empty = found for you: the languages folder in FM's own folder (Documents\\Sports Interactive\\Football Manager 27, or wherever it was moved: --user_data_location, or the folder of the games you load).").Value;
+                var langFrom = "LanguagesFolder in the builder's config";
+                // 1.0.4: FM's folder can be moved (FM's Preferences > Detailed > Your World, or --user_data_location); FmFolders finds it
+                FmFolders.StateDir = Path.Combine(Paths.BepInExRootPath, "FM27MediaMod");
+                if (string.IsNullOrWhiteSpace(langDir)) { langDir = Path.Combine(FmFolders.UserDir(), "languages"); langFrom = "found from " + FmFolders.How; }
                 var s = new BuildSettings
                 {
                     GameDir = Paths.GameRootPath,
@@ -47,7 +49,8 @@ namespace FM27MediaMod.Builder
                     MoveCaches = Config.Bind("Builder", "MoveCachesAfterMediaBuild", true, "After a media build, move FM's caches aside (into _to_delete beside them) so FM rebuilds them.").Value,
                 };
                 var t = System.Diagnostics.Stopwatch.StartNew();
-                Say("FM27 Media Mod Builder 1.0.3 starting");
+                Say("FM27 Media Mod Builder 1.0.4 starting");
+                Say("languages folder: " + langDir + " (" + langFrom + ")");
                 BuildRunner.Run(s, Say);
                 Say($"builder finished in {t.Elapsed.TotalSeconds:F1}s");
             }

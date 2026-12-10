@@ -52022,14 +52022,14 @@ HUNK	4676	3	1	2	1
 HUNK	4679	2	1	2	1
  				</list>
  				<list id="nors">
--					<translation type="new" value="§" translation_id="571411"/>
+-					<translation translation_id="722243" type="use" value="§"/>
  				</list>
  				<list id="exts">
 +					<translation translation_id="812265" type="use" value="Thanks, boss. [%person#1-I] won't let [%person#2-you] down."/>
 HUNK	4682	2	1	3	1
  				</list>
  				<list id="exts">
--					<translation type="new" value="§" translation_id="571412"/>
+-					<translation translation_id="722244" type="use" value="§"/>
  				</list>
  			</record>
  		</record>
@@ -52482,7 +52482,7 @@ HUNK	5322	3	1	2	1
  			<boolean id="endc" value="true"/>
  			<record id="coms">
  				<list id="ligs">
--					<translation type="new" value="§" translation_id="571398"/>
+-					<translation translation_id="722245" type="use" value="§"/>
  				</list>
  				<list id="nors">
 +					<translation translation_id="812318" type="use" value="Okay, that's fair enough. [%person#1-I] just wanted [%person#2-you] to know where [%person#1-I] stood, but [%person#1-I] accept [%person#1-I]'m not going anywhere soon."/>
@@ -120657,7 +120657,7 @@ HUNK	6932	3	1	2	1
 HUNK	6935	2	1	2	1
  				</list>
  				<list id="nors">
--					<translation type="new" value="§" translation_id="571369"/>
+-					<translation translation_id="722236" type="use" value="§"/>
  				</list>
  				<list id="exts">
 +					<translation translation_id="809052" type="use" value="All right. [%person#1-I]'ll give qualifying everything [%person#1-I]'ve got.[%person#2-hidden]"/>

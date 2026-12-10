@@ -13,7 +13,7 @@ namespace FM27MediaMod
 {
     internal static class Faces
     {
-        static string Graphics => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Sports Interactive", "Football Manager 27", "graphics");
+        static string Graphics => Path.Combine(FmFolders.UserDir(), "graphics");   // 0.6.7: a moved FM folder too
         static string FactsFile => Path.Combine(TreatmentRoom.Dir, "game facts.tsv");
         static readonly Dictionary<string, Texture2D> Cache = new Dictionary<string, Texture2D>();
         static readonly HashSet<string> Missing = new HashSet<string>();

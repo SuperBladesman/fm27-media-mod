@@ -26,7 +26,7 @@ namespace FM27MediaMod
     public class Partnerships : BasePlugin
     {
         public const string GUID = "uk.nik.fm27mediamod.partnerships";
-        public const string Version = "0.3.1";
+        public const string Version = "0.3.2";
         internal static string Dir;
         internal static ConfigEntry<bool> Enabled, PairsTab, ShowScores, ShowUntested, LogReads, OnSiPitch, ShowOnSiPitch;
         internal static ConfigEntry<int> TabTop;
@@ -55,6 +55,7 @@ namespace FM27MediaMod
             PtLedger.TrendDays = trendDays.Value; PtLedger.BreakingDays = breakingDays.Value;
 
             Dir = Path.Combine(Paths.BepInExRootPath, "FM27MediaMod");
+            FmFolders.StateDir = Dir;
             Directory.CreateDirectory(Dir);
             try { LogW = new StreamWriter(Path.Combine(Dir, "partnerships_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".tsv"), false, new UTF8Encoding(false)) { AutoFlush = true }; } catch { }
             PtLedger.Dir = Dir;
