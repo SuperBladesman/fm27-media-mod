@@ -11,7 +11,6 @@
 using System;
 using System.IO;
 using System.Text;
-using System.Text.RegularExpressions;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Unity.IL2CPP;
@@ -69,10 +68,11 @@ namespace FM27MediaMod
     internal static class GameDate
     {
         internal static string Text = "";
-        static readonly Regex Rx = new Regex(@"^(\d{1,2})/(\d{1,2})/(\d{4})$", RegexOptions.Compiled);
         internal static void Set(string t)
         {
-            if (t == Text || !Rx.IsMatch(t)) return;
+            if (!Parse.TryDate(t, out var date)) return;
+            t = Parse.DateKey(date);
+            if (t == Text) return;
             Text = t; TreatmentRoom.W("date", t, "");
             // 0.3.2: the press file follows the day (fresh stories only; loading a save alone doesn't save the ledger)
             try { Press.Write(TreatmentRoom.Dir, t, Ledger.StartMonth, TreatmentRoom.C); } catch (Exception e) { TreatmentRoom.Fail("press file", e); }
@@ -81,9 +81,7 @@ namespace FM27MediaMod
         // days since 1/1/2000, for comparing game dates ("d/m/yyyy"); -1 if unreadable
         internal static int Day(string t)
         {
-            var m = Rx.Match(t ?? ""); if (!m.Success) return -1;
-            try { return (int)(new DateTime(int.Parse(m.Groups[3].Value), int.Parse(m.Groups[2].Value), int.Parse(m.Groups[1].Value)) - new DateTime(2000, 1, 1)).TotalDays; }
-            catch { return -1; }
+            return Parse.TryDate(t, out var date) ? (date - new DateTime(2000, 1, 1)).Days : -1;
         }
     }
 

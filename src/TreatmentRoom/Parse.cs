@@ -35,7 +35,7 @@ namespace FM27MediaMod
     internal static class Parse
     {
         static readonly RegexOptions I = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
-        static readonly Regex DateRx = new Regex(@"^\d{1,2}/\d{1,2}/\d{4}$", I);
+        static readonly string[] DateFormats = { "d/M/yyyy", "d-M-yyyy", "yyyy-MM-dd" };
         static readonly Regex ShortDate = new Regex(@"^\d{1,2}/\d{2}$", I);
         static readonly Regex Sev = new Regex(@"^(Slight|Minor|Moderate|Major)$", I);
         static readonly Regex Recv = new Regex(@"^(In match|In training|Unknown)$", I);
@@ -49,16 +49,13 @@ namespace FM27MediaMod
         { "Date", "Player", "Injury", "Severity", "Cause", "Treatment", "Out For", "Received", "Time Out", "Date Injured", "Expected Return",
           "Recent Injury", "Fitness Test", "Recommendation", "Jump to Top", "Shp", "CON", "SHP", "Inf" };
 
-        // one spelling for every date: Season Summary shows "5/11/2026", a history page "05/11/2026"
-        internal static string NormDate(string t)
-        {
-            var p = (t ?? "").Trim().Split('/');
-            if (p.Length != 3) return t ?? "";
-            if (!int.TryParse(p[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var d) ||
-                !int.TryParse(p[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var m) ||
-                !int.TryParse(p[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out var y)) return t;
-            return d.ToString(CultureInfo.InvariantCulture) + "/" + m.ToString(CultureInfo.InvariantCulture) + "/" + y.ToString(CultureInfo.InvariantCulture);
-        }
+        // The top bar and medical tables follow the user's date format. Keep ledger keys in d/M/yyyy.
+        internal static bool TryDate(string text, out DateTime date) =>
+            DateTime.TryParseExact(text, DateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
+
+        internal static string DateKey(DateTime date) => date.ToString("d/M/yyyy", CultureInfo.InvariantCulture);
+
+        internal static string NormDate(string t) => TryDate(t?.Trim(), out var date) ? DateKey(date) : (t ?? "");
 
         static readonly Regex IntRx = new Regex(@"^(\d+)%?$", I);
         static readonly Regex BracketRx = new Regex(@"^\((\d+)\)$", I);
@@ -153,7 +150,11 @@ namespace FM27MediaMod
                 {
                     r.PersonId = c.PersonId; r.Person = c.PersonName.Length > 0 ? c.PersonName : t; continue;
                 }
-                if (DateRx.IsMatch(t)) { if (r.Date.Length == 0) r.Date = NormDate(t); else r.Extra.Add(t); continue; }
+                if (t.Length >= 8 && t.Length <= 10 && char.IsDigit(t[0]) && TryDate(t, out var date))
+                {
+                    if (r.Date.Length == 0) r.Date = DateKey(date); else r.Extra.Add(t);
+                    continue;
+                }
                 if (ShortDate.IsMatch(t)) { r.Extra.Add(t); continue; }
                 if (Sev.IsMatch(t) && r.Severity.Length == 0) { r.Severity = t; continue; }
                 if (Recv.IsMatch(t) && r.Received.Length == 0) { r.Received = t; afterReceived = true; continue; }
